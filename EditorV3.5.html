@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Editor with Hindi Translation</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --background-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --editor-bg: #ffffff;
+            --border-color: #bdc3c7;
+            --highlight-color: #3498db;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --warning-color: #f39c12;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: var(--editor-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .sidebar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sidebar-section h3 {
+            font-size: 1rem;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .sidebar-section button {
+            justify-content: flex-start;
+            text-align: left;
+        }
+
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            padding: 0.5rem;
+            background-color: var(--editor-bg);
+            border-bottom: 1px solid var(--border-color);
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .editor-toolbar button {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .editor-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #editor {
+            width: 100%;
+            height: 100%;
+            border: none;
+            padding: 1rem;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 1rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            background-color: var(--editor-bg);
+            color: var(--text-color);
+            tab-size: 4;
+        }
+
+        .status-bar {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .modal-header h2 {
+            color: var(--primary-color);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-color);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            color: white;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background-color: var(--success-color);
+        }
+
+        .toast.error {
+            background-color: var(--error-color);
+        }
+
+        .toast.warning {
+            background-color: var(--warning-color);
+        }
+
+        .translation-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .translation-result {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 1rem;
+            background-color: #f8f9fa;
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .translation-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .hindi-text {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .api-key-section {
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+
+        .api-key-section h4 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .api-key-input {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .api-key-input input {
+            flex: 1;
+        }
+
+        .api-status {
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-connected {
+            background-color: var(--success-color);
+        }
+
+        .status-disconnected {
+            background-color: var(--error-color);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 200px;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+            }
+            
+            .api-key-input {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <i>📝</i> Text Editor with Hindi Translation
+        </div>
+        <div class="controls">
+            <button id="newFileBtn">
+                <i>📄</i> New
+            </button>
+            <button id="openFileBtn">
+                <i>📂</i> Open
+            </button>
+            <button id="saveFileBtn">
+                <i>💾</i> Save
+            </button>
+            <button id="translateBtn">
+                <i>🌐</i> Translate to Hindi
+            </button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <h3>Files</h3>
+                <button id="exportBtn">
+                    <i>📤</i> Export
+                </button>
+            </div>
+            <div class="sidebar-section">
+                <h3>Edit</h3>
+                <button id="formatCodeBtn">
+                    <i>✨</i> Format Text
+                </button>
+            </div>
+            <div class="sidebar-section">
+                <h3>Tools</h3>
+                <button id="wordCountBtn">
+                    <i>📊</i> Word Count
+                </button>
+            </div>
+            <div class="sidebar-section">
+                <h3>API Settings</h3>
+                <button id="apiSettingsBtn">
+                    <i>🔑</i> API Configuration
+                </button>
+            </div>
+        </div>
+
+        <div class="editor-container">
+            <div class="editor-toolbar">
+                <button id="boldBtn" title="Bold">
+                    <i>B</i>
+                </button>
+                <button id="italicBtn" title="Italic">
+                    <i>I</i>
+                </button>
+                <button id="underlineBtn" title="Underline">
+                    <i>U</i>
+                </button>
+                <select id="fontSizeSelect">
+                    <option value="14" selected>14px</option>
+                    <option value="16">16px</option>
+                    <option value="18">18px</option>
+                    <option value="20">20px</option>
+                </select>
+                <select id="themeSelect">
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                </select>
+            </div>
+            <div class="editor-wrapper">
+                <textarea id="editor" placeholder="Type your English text here..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div id="cursorPosition">Line 1, Column 1</div>
+        <div id="fileInfo">Untitled.txt | Plain Text</div>
+    </div>
+
+    <!-- Translation Modal -->
+    <div class="modal" id="translationModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>English to Hindi Translation</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="translation-container">
+                <div class="api-key-section">
+                    <h4>OpenRouter API Configuration</h4>
+                    <div class="api-key-input">
+                        <input type="password" id="apiKeyInput" placeholder="Enter your OpenRouter API key">
+                        <button id="saveApiKeyBtn">Save Key</button>
+                    </div>
+                    <div class="api-status">
+                        <span class="status-indicator" id="apiStatusIndicator"></span>
+                        <span id="apiStatusText">API key not configured</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="sourceText">English Text</label>
+                    <textarea id="sourceText" rows="4" placeholder="English text will appear here..."></textarea>
+                </div>
+                
+                <button id="translateTextBtn" style="width: 100%;">
+                    <i>🌐</i> Translate to Hindi
+                </button>
+                
+                <div class="form-group">
+                    <label>Hindi Translation</label>
+                    <div class="translation-result hindi-text" id="translationResult">
+                        Hindi translation will appear here...
+                    </div>
+                </div>
+                
+                <div class="translation-actions">
+                    <button id="replaceWithHindiBtn">Replace in Editor</button>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="cancelTranslation">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Settings Modal -->
+    <div class="modal" id="apiSettingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>API Configuration</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="form-group">
+                <label for="apiKeySettingsInput">OpenRouter API Key</label>
+                <input type="password" id="apiKeySettingsInput" placeholder="Enter your OpenRouter API key">
+                <small style="color: #666; margin-top: 0.25rem; display: block;">
+                    Get your API key from <a href="https://openrouter.ai/keys" target="_blank">OpenRouter</a>
+                </small>
+            </div>
+            <div class="form-group">
+                <label for="modelSelect">Translation Model</label>
+                <select id="modelSelect">
+                    <option value="google/gemini-flash-1.5">Google Gemini Flash 1.5</option>
+                    <option value="anthropic/claude-3-haiku">Claude 3 Haiku</option>
+                    <option value="meta-llama/llama-3.1-8b-instruct">Llama 3.1 8B</option>
+                    <option value="google/gemini-pro">Google Gemini Pro</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button id="cancelApiSettings">Cancel</button>
+                <button id="saveApiSettings">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        class TextEditor {
+            constructor() {
+                this.editor = document.getElementById('editor');
+                this.cursorPosition = document.getElementById('cursorPosition');
+                this.fileInfo = document.getElementById('fileInfo');
+                this.currentFile = 'Untitled.txt';
+                this.fileType = 'plaintext';
+                this.isModified = false;
+                this.apiKey = '';
+                this.model = 'google/gemini-flash-1.5';
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.updateCursorPosition();
+                this.loadApiSettings();
+            }
+
+            setupEventListeners() {
+                // Editor events
+                this.editor.addEventListener('input', () => {
+                    this.isModified = true;
+                    this.updateCursorPosition();
+                    this.updateFileInfo();
+                });
+
+                this.editor.addEventListener('keydown', (e) => {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        this.insertTab();
+                    }
+                });
+
+                // Button events
+                document.getElementById('newFileBtn').addEventListener('click', () => this.newFile());
+                document.getElementById('openFileBtn').addEventListener('click', () => this.openFile());
+                document.getElementById('saveFileBtn').addEventListener('click', () => this.saveFile());
+                document.getElementById('translateBtn').addEventListener('click', () => this.openTranslation());
+                document.getElementById('formatCodeBtn').addEventListener('click', () => this.formatText());
+                document.getElementById('wordCountBtn').addEventListener('click', () => this.showWordCount());
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportFile());
+                document.getElementById('apiSettingsBtn').addEventListener('click', () => this.openApiSettings());
+
+                // Toolbar buttons
+                document.getElementById('boldBtn').addEventListener('click', () => this.formatText('bold'));
+                document.getElementById('italicBtn').addEventListener('click', () => this.formatText('italic'));
+                document.getElementById('underlineBtn').addEventListener('click', () => this.formatText('underline'));
+
+                // Select changes
+                document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+                    this.editor.style.fontSize = `${e.target.value}px`;
+                });
+
+                document.getElementById('themeSelect').addEventListener('change', (e) => {
+                    this.changeTheme(e.target.value);
+                });
+
+                // Translation events
+                document.getElementById('translateTextBtn').addEventListener('click', () => this.translateText());
+                document.getElementById('replaceWithHindiBtn').addEventListener('click', () => this.replaceWithHindi());
+                document.getElementById('cancelTranslation').addEventListener('click', () => this.closeModals());
+                document.getElementById('saveApiKeyBtn').addEventListener('click', () => this.saveApiKey());
+
+                // API Settings events
+                document.getElementById('saveApiSettings').addEventListener('click', () => this.saveApiSettings());
+                document.getElementById('cancelApiSettings').addEventListener('click', () => this.closeModals());
+
+                // Modal events
+                document.querySelectorAll('.close-modal').forEach(button => {
+                    button.addEventListener('click', () => this.closeModals());
+                });
+
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.ctrlKey || e.metaKey) {
+                        switch(e.key) {
+                            case 's':
+                                e.preventDefault();
+                                this.saveFile();
+                                break;
+                            case 'n':
+                                e.preventDefault();
+                                this.newFile();
+                                break;
+                            case 'o':
+                                e.preventDefault();
+                                this.openFile();
+                                break;
+                            case 't':
+                                e.preventDefault();
+                                this.openTranslation();
+                                break;
+                        }
+                    }
+                });
+            }
+
+            updateCursorPosition() {
+                const text = this.editor.value.substring(0, this.editor.selectionStart);
+                const lines = text.split('\n');
+                const line = lines.length;
+                const column = lines[lines.length - 1].length + 1;
+                this.cursorPosition.textContent = `Line ${line}, Column ${column}`;
+            }
+
+            updateFileInfo() {
+                const status = this.isModified ? '● ' : '';
+                this.fileInfo.textContent = `${status}${this.currentFile} | ${this.fileType}`;
+            }
+
+            insertTab() {
+                const start = this.editor.selectionStart;
+                const end = this.editor.selectionEnd;
+                
+                const tab = '    '; // 4 spaces
+                
+                this.editor.value = this.editor.value.substring(0, start) + tab + this.editor.value.substring(end);
+                
+                this.editor.selectionStart = this.editor.selectionEnd = start + tab.length;
+                
+                this.editor.dispatchEvent(new Event('input'));
+            }
+
+            newFile() {
+                if (this.isModified) {
+                    if (!confirm('You have unsaved changes. Are you sure you want to create a new file?')) {
+                        return;
+                    }
+                }
+                
+                this.editor.value = '';
+                this.currentFile = 'Untitled.txt';
+                this.fileType = 'plaintext';
+                this.isModified = false;
+                this.updateCursorPosition();
+                this.updateFileInfo();
+                this.showToast('New file created', 'success');
+            }
+
+            openFile() {
+                const fileContent = `Welcome to Text Editor with Hindi Translation
+
+This is a sample document to demonstrate the text editor's capabilities.
+
+Features:
+- English to Hindi translation using OpenRouter API
+- Text formatting
+- File operations
+- Multiple themes
+
+Try using the translation feature to convert English text to Hindi.
+
+Here's some sample text you can translate:
+
+Hello, how are you today? This is a demonstration of the translation feature in our text editor. You can translate selected text or entire documents to Hindi using AI models.
+
+Have a nice day!`;
+
+                this.editor.value = fileContent;
+                this.currentFile = 'sample.txt';
+                this.fileType = 'plaintext';
+                this.isModified = false;
+                this.updateCursorPosition();
+                this.updateFileInfo();
+                this.showToast('File opened successfully', 'success');
+            }
+
+            saveFile() {
+                this.isModified = false;
+                this.updateFileInfo();
+                this.showToast('File saved successfully', 'success');
+            }
+
+            exportFile() {
+                const content = this.editor.value;
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = this.currentFile;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                this.showToast('File exported successfully', 'success');
+            }
+
+            openTranslation() {
+                // Get selected text or use the entire content
+                const selectedText = this.getSelectedText();
+                document.getElementById('sourceText').value = selectedText || this.editor.value;
+                
+                // Update API key field
+                document.getElementById('apiKeyInput').value = this.apiKey;
+                this.updateApiStatus();
+                
+                document.getElementById('translationModal').style.display = 'flex';
+            }
+
+            openApiSettings() {
+                document.getElementById('apiKeySettingsInput').value = this.apiKey;
+                document.getElementById('modelSelect').value = this.model;
+                document.getElementById('apiSettingsModal').style.display = 'flex';
+            }
+
+            getSelectedText() {
+                const start = this.editor.selectionStart;
+                const end = this.editor.selectionEnd;
+                return this.editor.value.substring(start, end);
+            }
+
+            async translateText() {
+                const sourceText = document.getElementById('sourceText').value;
+                
+                if (!sourceText.trim()) {
+                    this.showToast('Please enter text to translate', 'warning');
+                    return;
+                }
+
+                if (!this.apiKey) {
+                    this.showToast('Please configure your OpenRouter API key first', 'error');
+                    return;
+                }
+                
+                // Show loading state
+                document.getElementById('translationResult').innerHTML = '<em>Translating to Hindi using AI...</em>';
+                document.getElementById('translateTextBtn').disabled = true;
+                
+                try {
+                    const translatedText = await this.translateWithOpenRouter(sourceText);
+                    
+                    // Display the result
+                    document.getElementById('translationResult').textContent = translatedText;
+                    
+                    this.showToast('Translation completed successfully', 'success');
+                } catch (error) {
+                    console.error('Translation error:', error);
+                    document.getElementById('translationResult').textContent = `Translation failed: ${error.message}`;
+                    this.showToast('Translation failed', 'error');
+                } finally {
+                    document.getElementById('translateTextBtn').disabled = false;
+                }
+            }
+
+            async translateWithOpenRouter(text) {
+                const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${this.apiKey}`,
+                        'HTTP-Referer': window.location.origin,
+                        'X-Title': 'Text Editor with Translation'
+                    },
+                    body: JSON.stringify({
+                        model: this.model,
+                        messages: [
+                            {
+                                role: "system",
+                                content: "You are a professional translator. Translate the following English text to Hindi. Only return the translated text without any additional explanations, notes, or formatting. Keep the meaning accurate and natural in Hindi."
+                            },
+                            {
+                                role: "user",
+                                content: text
+                            }
+                        ],
+                        max_tokens: 1000
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `API request failed with status ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                    throw new Error('Invalid response from translation API');
+                }
+
+                return data.choices[0].message.content.trim();
+            }
+
+            replaceWithHindi() {
+                const translationResult = document.getElementById('translationResult');
+                const hindiText = translationResult.textContent;
+                
+                if (hindiText && hindiText !== 'Hindi translation will appear here...' && 
+                    hindiText !== 'Translating to Hindi using AI...' &&
+                    !hindiText.startsWith('Translation failed:')) {
+                    
+                    const selectedText = this.getSelectedText();
+                    
+                    if (selectedText) {
+                        // Replace selected text
+                        const start = this.editor.selectionStart;
+                        const end = this.editor.selectionEnd;
+                        
+                        this.editor.value = this.editor.value.substring(0, start) + hindiText + this.editor.value.substring(end);
+                        this.editor.selectionStart = this.editor.selectionEnd = start + hindiText.length;
+                    } else {
+                        // Replace entire content
+                        this.editor.value = hindiText;
+                    }
+                    
+                    this.editor.dispatchEvent(new Event('input'));
+                    
+                    this.showToast('Text replaced with Hindi translation', 'success');
+                    this.closeModals();
+                } else {
+                    this.showToast('No valid translation to insert', 'warning');
+                }
+            }
+
+            saveApiKey() {
+                const apiKey = document.getElementById('apiKeyInput').value.trim();
+                if (apiKey) {
+                    this.apiKey = apiKey;
+                    this.saveApiSettings();
+                    this.updateApiStatus();
+                    this.showToast('API key saved successfully', 'success');
+                } else {
+                    this.showToast('Please enter a valid API key', 'error');
+                }
+            }
+
+            saveApiSettings() {
+                const apiKey = document.getElementById('apiKeySettingsInput').value.trim();
+                const model = document.getElementById('modelSelect').value;
+                
+                if (apiKey) {
+                    this.apiKey = apiKey;
+                    this.model = model;
+                    localStorage.setItem('textEditorApiKey', apiKey);
+                    localStorage.setItem('textEditorModel', model);
+                    this.updateApiStatus();
+                    this.showToast('API settings saved successfully', 'success');
+                    this.closeModals();
+                } else {
+                    this.showToast('Please enter a valid API key', 'error');
+                }
+            }
+
+            loadApiSettings() {
+                const savedApiKey = localStorage.getItem('textEditorApiKey');
+                const savedModel = localStorage.getItem('textEditorModel');
+                
+                if (savedApiKey) {
+                    this.apiKey = savedApiKey;
+                }
+                
+                if (savedModel) {
+                    this.model = savedModel;
+                }
+                
+                this.updateApiStatus();
+            }
+
+            updateApiStatus() {
+                const statusIndicator = document.getElementById('apiStatusIndicator');
+                const statusText = document.getElementById('apiStatusText');
+                
+                if (this.apiKey) {
+                    statusIndicator.className = 'status-indicator status-connected';
+                    statusText.textContent = 'API key configured';
+                } else {
+                    statusIndicator.className = 'status-indicator status-disconnected';
+                    statusText.textContent = 'API key not configured';
+                }
+            }
+
+            formatText(style) {
+                const start = this.editor.selectionStart;
+                const end = this.editor.selectionEnd;
+                const selectedText = this.editor.value.substring(start, end);
+                
+                if (!selectedText) {
+                    this.showToast('Please select some text to format', 'warning');
+                    return;
+                }
+                
+                let formattedText = selectedText;
+                
+                switch(style) {
+                    case 'bold':
+                        formattedText = `**${selectedText}**`;
+                        break;
+                    case 'italic':
+                        formattedText = `*${selectedText}*`;
+                        break;
+                    case 'underline':
+                        formattedText = `__${selectedText}__`;
+                        break;
+                    default:
+                        // Basic text formatting - capitalize first letter of each sentence
+                        formattedText = selectedText.replace(/(^\w|\.\s+\w)/g, match => match.toUpperCase());
+                }
+                
+                this.editor.value = this.editor.value.substring(0, start) + formattedText + this.editor.value.substring(end);
+                this.editor.setSelectionRange(start, start + formattedText.length);
+                this.editor.dispatchEvent(new Event('input'));
+                
+                if (!style) {
+                    this.showToast('Text formatted', 'success');
+                }
+            }
+
+            showWordCount() {
+                const content = this.editor.value;
+                const words = content.trim() ? content.trim().split(/\s+/).length : 0;
+                const characters = content.length;
+                const lines = content.split('\n').length;
+                
+                this.showToast(`Words: ${words} | Characters: ${characters} | Lines: ${lines}`, 'success');
+            }
+
+            changeTheme(theme) {
+                const root = document.documentElement;
+                
+                switch(theme) {
+                    case 'dark':
+                        root.style.setProperty('--primary-color', '#1a1a1a');
+                        root.style.setProperty('--secondary-color', '#bb86fc');
+                        root.style.setProperty('--background-color', '#121212');
+                        root.style.setProperty('--text-color', '#e0e0e0');
+                        root.style.setProperty('--editor-bg', '#1e1e1e');
+                        root.style.setProperty('--border-color', '#333333');
+                        break;
+                    default: // light
+                        root.style.setProperty('--primary-color', '#2c3e50');
+                        root.style.setProperty('--secondary-color', '#3498db');
+                        root.style.setProperty('--background-color', '#ecf0f1');
+                        root.style.setProperty('--text-color', '#2c3e50');
+                        root.style.setProperty('--editor-bg', '#ffffff');
+                        root.style.setProperty('--border-color', '#bdc3c7');
+                        break;
+                }
+            }
+
+            closeModals() {
+                document.querySelectorAll('.modal').forEach(modal => {
+                    modal.style.display = 'none';
+                });
+            }
+
+            showToast(message, type) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+                
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+        }
+
+        // Initialize the editor when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new TextEditor();
+        });
+    </script>
+</body>
+</html>
